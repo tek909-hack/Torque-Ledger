@@ -510,6 +510,23 @@ async function startServer() {
 
   app.use(express.json({ limit: "25mb" }));
 
+  // CORS: Capacitor APK origins (https://localhost on Android,
+  // capacitor://localhost on iOS) calling the hosted backend.
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && /^(https:\/\/localhost|capacitor:\/\/localhost|http:\/\/localhost(:\d+)?)$/.test(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    }
+    if (req.method === "OPTIONS") { res.status(204).end(); return; }
+    next();
+  });
+
+  app.get("/api/health", (_req, res) => {
+    res.json({ ok: true, geminiConfigured: Boolean(process.env.GEMINI_API_KEY) });
+  });
+
   // Server-side Gemini receipt analysis route
   app.post("/api/receipts/analyze", async (req, res) => {
     try {

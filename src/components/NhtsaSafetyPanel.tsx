@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/api";
 import React, { useEffect, useState } from "react";
 import {
   AlertOctagon,
@@ -46,7 +47,7 @@ export function useNhtsaSafety(
       model: vehicle.model,
     });
 
-    fetch(`/api/nhtsa/safety?${params.toString()}`)
+    fetch(apiUrl(`/api/nhtsa/safety?${params.toString()}`))
       .then(async (res) => {
         const data = (await res.json()) as Partial<NhtsaSafetyReport> & {
           error?: string;

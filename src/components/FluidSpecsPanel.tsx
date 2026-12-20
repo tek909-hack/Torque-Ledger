@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/api";
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -96,7 +97,7 @@ export const FluidSpecsPanel: React.FC<FluidSpecsPanelProps> = ({
     setEditingFluidIndex(null);
 
     try {
-      const response = await fetch("/api/specs/verify", {
+      const response = await fetch(apiUrl("/api/specs/verify"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/api";
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -175,7 +176,7 @@ export const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
     setIsParsing(true);
     setParseError(null);
     try {
-      const response = await fetch("/api/history/parse", {
+      const response = await fetch(apiUrl("/api/history/parse"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

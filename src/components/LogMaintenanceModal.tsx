@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/api";
 import React, { useState } from "react";
 import {
   AlertTriangle,
@@ -108,7 +109,7 @@ export const LogMaintenanceModal: React.FC<LogMaintenanceModalProps> = ({
 
     try {
       const { mimeType, base64 } = parseDataUrl(sourceDataUrl);
-      const response = await fetch("/api/receipts/analyze", {
+      const response = await fetch(apiUrl("/api/receipts/analyze"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
