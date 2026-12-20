@@ -1,0 +1,376 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'garageName',
+          'preferredUnits',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'garageName',
+          'preferredUnits',
+          'bio',
+          'planTier',
+          'unlockedBuyerPackets',
+          'themePreference',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.garageName is string
+        && data.garageName.size() >= 1
+        && data.garageName.size() <= 80
+        && data.preferredUnits is string
+        && data.preferredUnits in ['miles', 'km']
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && (!('planTier' in data) || (data.planTier is string && data.planTier in ['free', 'enthusiast']))
+        && (!('unlockedBuyerPackets' in data) || (
+          data.unlockedBuyerPackets is list
+          && data.unlockedBuyerPackets.size() <= 50
+          && (data.unlockedBuyerPackets.size() == 0 || (data.unlockedBuyerPackets[0] is string && data.unlockedBuyerPackets[0].size() <= 128))
+        ))
+        && (!('themePreference' in data) || (data.themePreference is string && data.themePreference in ['dark', 'light']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'vin',
+          'year',
+          'make',
+          'model',
+          'trim',
+          'engine',
+          'displacement',
+          'driveType',
+          'mileage',
+          'publicSlug',
+          'isPublicLedger',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'vin',
+          'year',
+          'make',
+          'model',
+          'trim',
+          'engine',
+          'displacement',
+          'driveType',
+          'fuelType',
+          'bodyClass',
+          'mileage',
+          'publicSlug',
+          'isPublicLedger',
+          'heroImage',
+          'verifiedFluidSpecsJson',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.vin is string
+        && data.vin.size() == 17
+        && data.vin.matches('^[A-HJ-NPR-Z0-9]{17}$')
+        && data.year is string
+        && data.year.size() == 4
+        && data.year.matches('^[0-9]{4}$')
+        && data.make is string
+        && data.make.size() >= 1
+        && data.make.size() <= 60
+        && data.model is string
+        && data.model.size() >= 1
+        && data.model.size() <= 80
+        && data.trim is string
+        && data.trim.size() <= 80
+        && data.engine is string
+        && data.engine.size() <= 100
+        && data.displacement is string
+        && data.displacement.size() <= 16
+        && data.driveType is string
+        && data.driveType.size() <= 40
+        && (!('fuelType' in data) || (data.fuelType is string && data.fuelType.size() <= 40))
+        && (!('bodyClass' in data) || (data.bodyClass is string && data.bodyClass.size() <= 60))
+        && data.mileage is number
+        && data.mileage >= 0
+        && data.mileage <= 2000000
+        && data.publicSlug is string
+        && data.publicSlug.size() >= 4
+        && data.publicSlug.size() <= 120
+        && data.publicSlug.matches('^[a-z0-9\\-]+$')
+        && data.isPublicLedger is bool
+        && (!('heroImage' in data) || (data.heroImage is string && data.heroImage.size() <= 500))
+        && (!('verifiedFluidSpecsJson' in data) || (data.verifiedFluidSpecsJson is string && data.verifiedFluidSpecsJson.size() <= 24000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceRecord(data, vehicleId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'vehicleId',
+          'title',
+          'date',
+          'mileage',
+          'category',
+          'cost',
+          'notes',
+          'partsUsed',
+          'verified',
+          'isPublicLedger',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'vehicleId',
+          'title',
+          'date',
+          'mileage',
+          'category',
+          'cost',
+          'notes',
+          'partsUsed',
+          'verified',
+          'isPublicLedger',
+          'receiptImage',
+          'source',
+          'shopName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.vehicleId is string
+        && isValidId(data.vehicleId)
+        && data.vehicleId == vehicleId
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.mileage is number
+        && data.mileage >= 0
+        && data.mileage <= 2000000
+        && data.category is string
+        && data.category in ['Fluids', 'Brakes', 'Suspension', 'Engine', 'Tires']
+        && data.cost is number
+        && data.cost >= 0
+        && data.cost <= 500000
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.partsUsed is list
+        && data.partsUsed.size() <= 15
+        && (data.partsUsed.size() == 0 || (data.partsUsed[0] is string && data.partsUsed[0].size() <= 100))
+        && data.verified is bool
+        && data.isPublicLedger is bool
+        && (!('receiptImage' in data) || (data.receiptImage is string && data.receiptImage.size() <= 150000))
+        && (!('source' in data) || (data.source is string && data.source in ['diy', 'carfax_import', 'shop_invoice']))
+        && (!('shopName' in data) || (data.shopName is string && data.shopName.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- COLLECTION: PRIVATE USER PROFILES (PII ISOLATED) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update profile details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'garageName',
+            'preferredUnits',
+            'bio',
+            'photoURL',
+            'themePreference',
+            'updatedAt'
+          ]) ||
+          // Action 2: Update plan entitlements & buyer packet unlocks
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'planTier',
+            'unlockedBuyerPackets',
+            'updatedAt'
+          ]) ||
+          // Action 3: Toggle global dark/light theme preference
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'themePreference',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId);
+    }
+
+    // --- COLLECTION: VEHICLES ---
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId)
+        && ((isSignedIn() && existing().ownerId == request.auth.uid) || existing().isPublicLedger == true);
+
+      allow list: if (isSignedIn() && existing().ownerId == request.auth.uid)
+        || existing().isPublicLedger == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(vehicleId)
+        && isValidVehicle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(vehicleId)
+        && isValidVehicle(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().vin == existing().vin
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update odometer mileage
+          incoming().diff(existing()).affectedKeys().hasOnly(['mileage', 'updatedAt']) ||
+          // Action 2: Toggle public ledger visibility
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPublicLedger', 'updatedAt']) ||
+          // Action 3: Edit vehicle specs / trim / hero image
+          incoming().diff(existing()).affectedKeys().hasOnly(['trim', 'engine', 'displacement', 'driveType', 'mileage', 'heroImage', 'isPublicLedger', 'updatedAt']) ||
+          // Action 4: Save multi-source verified fluid specifications
+          incoming().diff(existing()).affectedKeys().hasOnly(['verifiedFluidSpecsJson', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(vehicleId)
+        && existing().ownerId == request.auth.uid;
+
+      // --- SUBCOLLECTION: MAINTENANCE RECORDS ---
+      match /records/{recordId} {
+        allow get: if isValidId(vehicleId)
+          && isValidId(recordId)
+          && (
+            (isSignedIn() && existing().ownerId == request.auth.uid) ||
+            (existing().isPublicLedger == true && get(/databases/$(database)/documents/vehicles/$(vehicleId)).data.isPublicLedger == true)
+          );
+
+        allow list: if (isSignedIn() && existing().ownerId == request.auth.uid)
+          || existing().isPublicLedger == true;
+
+        allow create: if isVerifiedUser()
+          && isValidId(vehicleId)
+          && isValidId(recordId)
+          && isValidMaintenanceRecord(incoming(), vehicleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/vehicles/$(vehicleId))
+          && get(/databases/$(database)/documents/vehicles/$(vehicleId)).data.ownerId == request.auth.uid
+          && incoming().isPublicLedger == get(/databases/$(database)/documents/vehicles/$(vehicleId)).data.isPublicLedger;
+
+        allow update: if isVerifiedUser()
+          && isValidId(vehicleId)
+          && isValidId(recordId)
+          && isValidMaintenanceRecord(incoming(), vehicleId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().vehicleId == existing().vehicleId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/vehicles/$(vehicleId)).data.ownerId == request.auth.uid
+          && (
+            // Action 1: Sync public ledger flag with parent vehicle
+            incoming().diff(existing()).affectedKeys().hasOnly(['isPublicLedger', 'updatedAt']) ||
+            // Action 2: Edit record details & receipt
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'date',
+              'mileage',
+              'category',
+              'cost',
+              'notes',
+              'partsUsed',
+              'verified',
+              'receiptImage',
+              'source',
+              'shopName',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(vehicleId)
+          && isValidId(recordId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/vehicles/$(vehicleId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

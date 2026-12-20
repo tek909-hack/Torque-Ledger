@@ -1,0 +1,10 @@
+{
+  "name": "Remix TorqueLedger",
+  "description": "Live NHTSA VIN decoder, factory fluid and OEM part cross-reference engine, receipt-verified maintenance logger, and shareable QR maintenance ledger.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

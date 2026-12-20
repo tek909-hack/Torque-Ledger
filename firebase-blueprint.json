@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile storing enthusiast garage preferences and identity metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name shown in profile and ledger header."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Private user email address (PII, owner-read only)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional profile avatar URL."
+        },
+        "garageName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Custom workshop or garage title."
+        },
+        "preferredUnits": {
+          "type": "string",
+          "enum": ["miles", "km"],
+          "description": "Preferred odometer distance unit."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional short enthusiast or builder bio."
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["free", "enthusiast"],
+          "description": "Account subscription tier (free or $9/month enthusiast)."
+        },
+        "unlockedBuyerPackets": {
+          "type": "array",
+          "description": "Up to 50 vehicle IDs with unlocked $19 one-time Buyer Packet exports."
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "description": "User's preferred UI color theme (dark or light)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "garageName", "preferredUnits", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A user-owned vehicle decoded via NHTSA VIN API with mileage and public ledger sharing controls.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the vehicle owner."
+        },
+        "vin": {
+          "type": "string",
+          "minLength": 17,
+          "maxLength": 17,
+          "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+          "description": "17-character standard Vehicle Identification Number."
+        },
+        "year": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "Model year."
+        },
+        "make": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Vehicle manufacturer."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Vehicle model name."
+        },
+        "trim": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Vehicle trim or series."
+        },
+        "engine": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Engine configuration summary."
+        },
+        "displacement": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Engine displacement in liters."
+        },
+        "driveType": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Drivetrain layout (FWD, RWD, AWD, 4WD)."
+        },
+        "fuelType": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Primary fuel type."
+        },
+        "bodyClass": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "NHTSA body classification."
+        },
+        "mileage": {
+          "type": "number",
+          "description": "Current odometer reading."
+        },
+        "publicSlug": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-safe slug for the Verified Maintenance Ledger QR link."
+        },
+        "isPublicLedger": {
+          "type": "boolean",
+          "description": "Whether prospective buyers can view this vehicle's public ledger without signing in."
+        },
+        "heroImage": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional vehicle workshop photo path or URL."
+        },
+        "verifiedFluidSpecsJson": {
+          "type": "string",
+          "maxLength": 24000,
+          "description": "Optional JSON-serialized multi-source verified fluid capacities, consensus metadata, and source citations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when vehicle was added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when vehicle was last modified."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vin",
+        "year",
+        "make",
+        "model",
+        "trim",
+        "engine",
+        "displacement",
+        "driveType",
+        "mileage",
+        "publicSlug",
+        "isPublicLedger",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MaintenanceRecord": {
+      "title": "MaintenanceRecord",
+      "description": "Itemized DIY or shop maintenance service record belonging to a vehicle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the parent vehicle owner."
+        },
+        "vehicleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent vehicle document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Short summary of service work performed."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date YYYY-MM-DD of service."
+        },
+        "mileage": {
+          "type": "number",
+          "description": "Odometer mileage when service was completed."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Fluids", "Brakes", "Suspension", "Engine", "Tires"],
+          "description": "Maintenance spend category."
+        },
+        "cost": {
+          "type": "number",
+          "description": "Total documented parts/labor cost in USD."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Torque specifications, fluid notes, or inspection findings."
+        },
+        "partsUsed": {
+          "type": "array",
+          "description": "Up to 15 part names or part numbers used."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "True when a receipt or parts proof photo is attached."
+        },
+        "isPublicLedger": {
+          "type": "boolean",
+          "description": "Mirrors parent vehicle public ledger visibility for secure public queries."
+        },
+        "receiptImage": {
+          "type": "string",
+          "maxLength": 150000,
+          "description": "Optional compressed receipt thumbnail data URL or static asset path."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["diy", "carfax_import", "shop_invoice"],
+          "description": "Origin of the maintenance entry (manual DIY log, Carfax PDF import, or shop invoice)."
+        },
+        "shopName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional dealership or service facility name and location."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was logged."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "title",
+        "date",
+        "mileage",
+        "category",
+        "cost",
+        "notes",
+        "partsUsed",
+        "verified",
+        "isPublicLedger",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles and garage preferences. Strictly owner-only."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "User-owned vehicles keyed by document ID with optional public ledger read visibility."
+    },
+    "/vehicles/{vehicleId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/MaintenanceRecord" },
+      "description": "Maintenance history logs nested under each parent vehicle."
+    }
+  }
+}
